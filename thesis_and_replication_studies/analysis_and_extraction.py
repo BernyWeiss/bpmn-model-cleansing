@@ -24,7 +24,14 @@ from mcp4cm.bpmn.filtering_patterns import (ACTIVITY_PATTERN,
 
 
 def get_all_names(dataset: BPMNDataset, key: str = NAMES_COLUMN, casefold: bool = False, exclude_empty: bool = False) -> Iterable[str]:
-    text_series = dataset.models[key].explode(ignore_index=True).dropna()
+    if key == NAMES_COLUMN:
+        text_series = dataset.models[key].explode(ignore_index=True).dropna()
+    elif key == NAMES_WITH_TYPES_COLUMN:
+        text_series = pd.Series([name for names_dict in dataset.models[key]
+                                for lst in names_dict.values() if isinstance(lst, list)
+                                for name in lst]).dropna()
+    else:
+        raise AttributeError("Invalid key attribute")
 
     if exclude_empty:
         text_series = text_series[text_series!='unnamed']
@@ -164,10 +171,13 @@ def _extract_names_from_shape_with_counts(model_json: List | Dict,
                 names.append(empty_name_pattern)
         return names
 
-def create_wordcloud(counts):
-    wordcloud = WordCloud(max_words=250, max_font_size=48, width=900, height=450,colormap='Dark2', background_color='white').generate_from_frequencies(counts)
+def create_wordcloud(counts, save_to_file=None):
+    wordcloud = WordCloud(max_words=250, max_font_size=48, width=500, height=500,colormap='Dark2', background_color='white').generate_from_frequencies(counts)
     plt.imshow(wordcloud, interpolation="bilinear")
     plt.axis("off")
+
+    if save_to_file != None:
+        plt.savefig(save_to_file, dpi=300)
 
 
 def print_all_types(dataset: BPMNDataset):
